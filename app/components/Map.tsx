@@ -120,9 +120,11 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
         }}
         onLoad={onMapLoad}
         onMove={onMapMove}
+        onError={(e) => { const msg = e.error?.message ?? String(e); console.error("[MapLibre error]", msg); fetch("/api/log-map-error", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ message: msg, source: e.type, timestamp: new Date().toISOString() }) }); }}
         attributionControl={false}
       >
         <Source
+          key={basemapTiles}
           id="background"
           type="raster"
           tiles={[
