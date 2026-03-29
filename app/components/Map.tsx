@@ -37,7 +37,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
   const [showLegend, setShowLegend] = useState(false);
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [basemapTiles, setBasemapTiles] = useState(
-    "devseed/cmazl5ws500bz01scaa27dqi4"
+    "mapbox/light-v11"
   );
   const { geoJsonFeatures, setMapRef, initializeTerraDraw } = useMapStore();
   const { layers, handleLayerAction } = useLegendHook();
