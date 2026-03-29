@@ -20,9 +20,9 @@ const basemapOptions: BasemapOption[] = [
   {
     id: "light",
     name: "Light",
-    tileUrl: "devseed/cmazl5ws500bz01scaa27dqi4",
+    tileUrl: "mapbox/light-v11",
     thumbnailUrl:
-      "https://api.mapbox.com/styles/v1/devseed/cmazl5ws500bz01scaa27dqi4/static/0,0,0,0,0/200x200@2x?access_token=" +
+      "https://api.mapbox.com/styles/v1/mapbox/light-v11/static/0,0,0,0,0/200x200@2x?access_token=" +
       process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
   },
   {
@@ -36,9 +36,9 @@ const basemapOptions: BasemapOption[] = [
   {
     id: "dark",
     name: "Dark",
-    tileUrl: "devseed/cm7nk8rlu01bm01qvb6pues5y",
+    tileUrl: "mapbox/dark-v11",
     thumbnailUrl:
-      "https://api.mapbox.com/styles/v1/devseed/cm7nk8rlu01bm01qvb6pues5y/static/0,0,0,0,0/200x200@2x?access_token=" +
+      "https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/0,0,0,0,0/200x200@2x?access_token=" +
       process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
   },
 ];
