@@ -20,26 +20,22 @@ const basemapOptions: BasemapOption[] = [
   {
     id: "light",
     name: "Light",
-    tileUrl: "mapbox/light-v11",
-    thumbnailUrl:
-      "https://api.mapbox.com/styles/v1/mapbox/light-v11/static/0,0,0,0,0/200x200@2x?access_token=" +
-      process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
+    tileUrl: "https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
+    thumbnailUrl: "https://basemaps.cartocdn.com/light_all/2/2/1@2x.png",
   },
   {
     id: "satellite",
     name: "Satellite",
-    tileUrl: "mapbox/satellite-v9",
+    tileUrl:
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     thumbnailUrl:
-      "https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/0,0,0,0,0/200x200@2x?access_token=" +
-      process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/2/1/2",
   },
   {
     id: "dark",
     name: "Dark",
-    tileUrl: "mapbox/dark-v11",
-    thumbnailUrl:
-      "https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/0,0,0,0,0/200x200@2x?access_token=" +
-      process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
+    tileUrl: "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
+    thumbnailUrl: "https://basemaps.cartocdn.com/dark_all/2/2/1@2x.png",
   },
 ];
 

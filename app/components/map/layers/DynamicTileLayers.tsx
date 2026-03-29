@@ -43,7 +43,7 @@ function DynamicTileLayers() {
             id={`tile-source-${rasterLayer.id}`}
             type="raster"
             tiles={[rasterLayer.tileUrl]}
-            tileSize={256}
+            tileSize={512}
           >
             <Layer
               id={id}
