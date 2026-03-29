@@ -6,6 +6,17 @@ import {
 } from "@/app/types/chat";
 import useContextStore from "../contextStore";
 
+// GFW tile service does not support start_year > 2023
+const GFW_TCL_MAX_START_YEAR = 2023;
+
+function capTclTileUrl(url: string): string {
+  if (!url.includes("umd_tree_cover_loss")) return url;
+  return url.replace(/([?&]start_year=)(\d{4})/, (_, prefix, year) => {
+    const capped = Math.min(parseInt(year, 10), GFW_TCL_MAX_START_YEAR);
+    return `${prefix}${capped}`;
+  });
+}
+
 export function pickDatasetTool(
   streamMessage: StreamMessage,
   addMessage: (message: Omit<ChatMessage, "id">) => void
@@ -16,12 +27,14 @@ export function pickDatasetTool(
     const dataset = streamMessage.dataset as DatasetInfo | undefined;
 
     if (dataset && dataset.tile_url) {
+      const tileUrl = capTclTileUrl(dataset.tile_url);
+
       // Create a dataset card widget for interactive tile layer adding
       const datasetWidget: InsightWidget = {
         type: "dataset-card",
         title: "Map Layer",
         description: `Click to add this layer to the map.`,
-        data: dataset,
+        data: { ...dataset, tile_url: tileUrl },
         xAxis: "",
         yAxis: "",
       };
@@ -30,7 +43,7 @@ export function pickDatasetTool(
         contextType: "layer",
         content: dataset.dataset_name,
         datasetId: dataset.dataset_id,
-        tileUrl: dataset.tile_url,
+        tileUrl: tileUrl,
         layerName: dataset.dataset_name,
         isAiContext: true,
       });

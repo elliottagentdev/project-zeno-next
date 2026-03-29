@@ -37,7 +37,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
   const [showLegend, setShowLegend] = useState(false);
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [basemapTiles, setBasemapTiles] = useState(
-    "mapbox/light-v11"
+    "https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png"
   );
   const { geoJsonFeatures, setMapRef, initializeTerraDraw } = useMapStore();
   const { layers, handleLayerAction } = useLegendHook();
@@ -127,9 +127,8 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
           key={basemapTiles}
           id="background"
           type="raster"
-          tiles={[
-            `https://api.mapbox.com/styles/v1/${basemapTiles}/tiles/{z}/{x}/{y}?access_token=${MAPBOX_ACCESS_TOKEN}`,
-          ]}
+          tiles={[basemapTiles]}
+          tileSize={512}
         >
           <Layer id="background-tiles" type="raster" />
         </Source>

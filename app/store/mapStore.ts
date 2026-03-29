@@ -200,7 +200,7 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
     }
   },
 
-  flyToGeoJsonWithRetry: (geoJson, maxRetries = 5) => {
+  flyToGeoJsonWithRetry: (geoJson, maxRetries = 25) => {
     const { mapRef, flyToGeoJson } = get();
 
     if (mapRef) {
@@ -217,9 +217,6 @@ const createMapSlice: StateCreator<MapState, [], [], MapSlice> = (
       return;
     }
 
-    console.log(
-      `Map ref not ready, retrying in 200ms (${maxRetries} retries left)`
-    );
     setTimeout(() => {
       get().flyToGeoJsonWithRetry(geoJson, maxRetries - 1);
     }, 200);
