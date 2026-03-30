@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Popover, Slider } from "@chakra-ui/react";
+import { Popover, Portal, Slider } from "@chakra-ui/react";
 
 /**
  * Control for adjusting layer opacity via a popover slider.
@@ -22,7 +22,8 @@ export function OpacityControl(props: {
   return (
     <Popover.Root positioning={{ placement: "top", strategy: "fixed", hideWhenDetached: true }} size="xs">
       <Popover.Trigger asChild>{children}</Popover.Trigger>
-      <Popover.Positioner>
+      <Portal>
+        <Popover.Positioner>
         <Popover.Content maxW="15rem">
           <Popover.Arrow>
             <Popover.ArrowTip />
@@ -59,7 +60,8 @@ export function OpacityControl(props: {
             </Slider.Root>
           </Popover.Body>
         </Popover.Content>
-      </Popover.Positioner>
+        </Popover.Positioner>
+      </Portal>
     </Popover.Root>
   );
 }

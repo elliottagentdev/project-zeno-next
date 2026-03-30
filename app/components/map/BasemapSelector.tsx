@@ -1,6 +1,7 @@
 "use client";
 import {
   Popover,
+  Portal,
   Image,
   VStack,
   IconButton,
@@ -87,7 +88,8 @@ export function BasemapSelector({
           />
         </IconButton>
       </Popover.Trigger>
-      <Popover.Positioner>
+      <Portal>
+        <Popover.Positioner>
         <Popover.Content maxW="12rem">
           <Popover.Body p={3}>
             <VStack gap={2} align="stretch">
@@ -149,7 +151,8 @@ export function BasemapSelector({
             </VStack>
           </Popover.Body>
         </Popover.Content>
-      </Popover.Positioner>
+        </Popover.Positioner>
+      </Portal>
     </Popover.Root>
   );
 }
