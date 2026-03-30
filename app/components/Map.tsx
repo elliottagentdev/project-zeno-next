@@ -29,7 +29,6 @@ import { useLegendHook } from "@/app/components/legend/useLegendHook";
 import GeoJsonLayers from "./map/layers/GeoJsonLayers";
 import { Legend } from "@/app/components/legend/Legend";
 
-const MAPBOX_ACCESS_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
 function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
   const mapRef = useRef<MapRef>(null);
@@ -124,7 +123,6 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
         attributionControl={false}
       >
         <Source
-          key={basemapTiles}
           id="background"
           type="raster"
           tiles={[basemapTiles]}
