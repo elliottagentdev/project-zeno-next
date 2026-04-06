@@ -114,6 +114,7 @@ export interface StreamMessage {
   codeact_parts?: CodeActPart[];
   source_urls?: string[];
   insight_count?: number;
+  gfw_pro_csv?: string;
   timestamp: string;
   start_date?: string;
   end_date?: string;
@@ -174,6 +175,7 @@ export interface LangChainUpdate {
   codeact_parts?: CodeActPart[];
   source_urls?: string[];
   insight_count: number;
+  gfw_pro_csv?: string;
   messages: [
     {
       lc: number;
