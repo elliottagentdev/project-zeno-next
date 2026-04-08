@@ -118,6 +118,7 @@ export interface StreamMessage {
   start_date?: string;
   end_date?: string;
   trace_id?: string;
+  gfw_pro_csv?: string;
 }
 
 export interface AOI {

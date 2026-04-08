@@ -123,6 +123,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
         attributionControl={false}
       >
         <Source
+          key={basemapTiles}
           id="background"
           type="raster"
           tiles={[
