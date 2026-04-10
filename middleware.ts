@@ -8,7 +8,8 @@ import { COOKIE_NAME, getAuthTokenFromRequest } from "./app/api/shared/utils";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 export async function middleware(request: NextRequest) {
-  const { pathname, origin } = request.nextUrl;
+  const { pathname } = request.nextUrl;
+  const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
 
   // Ensure session cookie exists for anonymous sessions
   const sessionCookie = request.cookies.get(COOKIE_NAME);
