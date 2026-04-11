@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { jwtDecode } from "jwt-decode";
 import { COOKIE_NAME, getAuthTokenFromRequest } from "./app/api/shared/utils";
 
 // Set a session token if not set.
@@ -8,7 +9,10 @@ import { COOKIE_NAME, getAuthTokenFromRequest } from "./app/api/shared/utils";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 export async function middleware(request: NextRequest) {
-  const { pathname, origin } = request.nextUrl;
+  const { pathname } = request.nextUrl;
+  // Use NEXT_PUBLIC_APP_URL if set (useful behind reverse proxies/CDNs where
+  // request.nextUrl.origin may reflect the internal host, not the public URL).
+  const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
 
   // Ensure session cookie exists for anonymous sessions
   const sessionCookie = request.cookies.get(COOKIE_NAME);
@@ -57,35 +61,43 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Fetch profile once and route accordingly
+    // Local JWT expiry check — replaces the upstream network call to /api/auth/me.
+    //
+    // The upstream implementation fetches /api/auth/me on every page navigation to
+    // check auth status and the hasProfile flag (for onboarding redirect). That
+    // fetch resolves through the public origin, which adds a network round-trip on
+    // every navigation (~12-15ms on localhost, much more behind a CDN or proxy).
+    //
+    // This implementation validates the JWT locally (decode + expiry check) and
+    // delegates profile/onboarding checks to the client-side AuthBootstrapper,
+    // which runs once after hydration. The tradeoff: the middleware no longer
+    // redirects unenrolled users server-side on /app; AuthBootstrapper handles it.
+    //
+    // If the onboarding redirect must remain server-side, an alternative is to
+    // fetch /api/auth/me using INTERNAL_APP_URL (http://localhost:3000) to avoid
+    // the external round-trip, combined with the server-side cache in that route.
     try {
-      const meUrl = new URL("/api/auth/me", origin);
-      const res = await fetch(meUrl, {
-        headers: {
-          cookie: request.headers.get("cookie") || "",
-          "cache-control": "no-store",
-        },
-      });
-      if (!res.ok) {
-        const unauthorizedUrl = new URL("/unauthorized", origin);
-        return NextResponse.redirect(unauthorizedUrl);
-      }
-      const data = await res.json();
-      const hasProfile = Boolean(data?.hasProfile);
-
-      if (isApp && !hasProfile) {
-        const onboardingUrl = new URL("/onboarding", origin);
-        onboardingUrl.search = request.nextUrl.search;
-    
-        return NextResponse.redirect(onboardingUrl);
-      }
-      if (isOnboarding && hasProfile) {
-        const appUrl = new URL("/app", origin);
-        return NextResponse.redirect(appUrl);
+      const decoded = jwtDecode(authCookie) as Record<string, unknown>;
+      const exp = typeof decoded.exp === "number" ? decoded.exp : null;
+      if (exp && exp * 1000 < Date.now()) {
+        // Token expired — redirect to login
+        const redirectUrl = `${origin}${pathname}${request.nextUrl.search}`;
+        const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(redirectUrl)}`;
+        const loginUrl = new URL("https://api.resourcewatch.org/auth/login");
+        loginUrl.searchParams.set("origin", "gnw");
+        loginUrl.searchParams.set("callbackUrl", callbackUrl);
+        loginUrl.searchParams.set("token", "true");
+        return NextResponse.redirect(loginUrl);
       }
     } catch {
-      const unauthorizedUrl = new URL("/unauthorized", origin);
-      return NextResponse.redirect(unauthorizedUrl);
+      // Malformed token — redirect to login
+      const redirectUrl = `${origin}${pathname}${request.nextUrl.search}`;
+      const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(redirectUrl)}`;
+      const loginUrl = new URL("https://api.resourcewatch.org/auth/login");
+      loginUrl.searchParams.set("origin", "gnw");
+      loginUrl.searchParams.set("callbackUrl", callbackUrl);
+      loginUrl.searchParams.set("token", "true");
+      return NextResponse.redirect(loginUrl);
     }
   }
 
