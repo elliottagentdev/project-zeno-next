@@ -9,6 +9,18 @@ export const dynamic = "force-dynamic";
 
 const TOKEN_NAME = "auth_token";
 
+// Server-side in-process cache: avoids hitting the Python backend on every hard
+// refresh. Keyed by raw JWT token; 120s TTL. Quota data is tolerated stale here
+// because the chat endpoint returns up-to-date counts via X-Prompts-Used headers.
+const AUTH_CACHE_TTL_MS = 120_000;
+const _authCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+const noCacheHeaders = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
 export async function GET() {
   const cookieStore = await cookies();
   const token = cookieStore.get(TOKEN_NAME)?.value;
@@ -26,7 +38,14 @@ export async function GET() {
     // Check if the token is expired (if exp present)
     const exp = typeof decoded.exp === "number" ? decoded.exp : null;
     if (exp && exp * 1000 < Date.now()) {
+      _authCache.delete(token);
       return NextResponse.json({ isAuthenticated: false }, { status: 401 });
+    }
+
+    // Server-side cache hit — skip the Python round-trip entirely
+    const cached = _authCache.get(token);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.json(cached.data, { headers: noCacheHeaders });
     }
 
     // Attempt to fetch prompts usage/quota from upstream
@@ -34,13 +53,21 @@ export async function GET() {
     let promptQuota: number | null = null;
 
     try {
-      const upstream = await fetch(`${API_CONFIG.API_BASE_URL}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(await getAPIRequestHeaders()),
-        },
-        cache: "no-store",
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let upstream: Response;
+      try {
+        upstream = await fetch(`${API_CONFIG.API_BASE_URL}/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(await getAPIRequestHeaders()),
+          },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       // Propagate unauthorized (for guards/clients to react)
       if (upstream.status === 401 || upstream.status === 403) {
@@ -69,11 +96,34 @@ export async function GET() {
       promptsUsed = typeof used === "number" ? used : null;
       promptQuota = typeof quota === "number" ? quota : null;
       hasProfile = Boolean(data?.hasProfile ?? data?.user?.hasProfile);
-    } catch (err) {
-      return NextResponse.json(
-        { error: (err as Error)?.message || "Internal error" },
-        { status: 500 }
-      );
+    } catch {
+      // Upstream unavailable (timeout or network error). JWT is already validated
+      // above. Fall back to JWT-decoded identity so page load is not blocked in
+      // degraded-upstream conditions.
+      const root = decoded as Record<string, unknown>;
+      const userObj =
+        typeof root.user === "object" && root.user !== null
+          ? (root.user as Record<string, unknown>)
+          : undefined;
+      const emailFallback =
+        (typeof root.email === "string" ? root.email : null) ??
+        (userObj && typeof userObj.email === "string" ? userObj.email : null) ??
+        null;
+      const idFallback =
+        (typeof root.sub === "string" ? root.sub : null) ??
+        (typeof root.id === "string" ? root.id : null) ??
+        (typeof root.userId === "string" ? root.userId : null) ??
+        (userObj && typeof userObj.id === "string" ? userObj.id : null) ??
+        emailFallback;
+      const fallbackPayload = {
+        isAuthenticated: true,
+        user: { email: emailFallback, id: idFallback },
+        promptsUsed: null,
+        promptQuota: null,
+        hasProfile: true,
+      };
+      _authCache.set(token, { data: fallbackPayload, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+      return NextResponse.json(fallbackPayload, { headers: noCacheHeaders });
     }
 
     // fallbacks for email and id
@@ -99,22 +149,15 @@ export async function GET() {
       userObj && typeof userObj.id === "string" ? (userObj.id as string) : null;
     const userId = idSub ?? idRoot ?? idUserId ?? idFromUser ?? email;
 
-    return NextResponse.json(
-      {
-        isAuthenticated: true,
-        user: { email, id: userId },
-        promptsUsed,
-        promptQuota,
-        hasProfile,
-      },
-      {
-        headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate",
-          Pragma: "no-cache",
-          Expires: "0",
-        },
-      }
-    );
+    const successPayload = {
+      isAuthenticated: true,
+      user: { email, id: userId },
+      promptsUsed,
+      promptQuota,
+      hasProfile,
+    };
+    _authCache.set(token, { data: successPayload, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+    return NextResponse.json(successPayload, { headers: noCacheHeaders });
   } catch {
     return NextResponse.json({ isAuthenticated: false }, { status: 401 });
   }
