@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { API_CONFIG } from "@/app/config/api";
 import { showApiError } from "@/app/hooks/useErrorHandler";
 
 interface ThreadEntry {
@@ -163,7 +162,7 @@ const useSidebarStore = create<SidebarState>((set, get) => ({
 
   fetchApiStatus: async () => {
     try {
-      const response = await fetch(`${API_CONFIG.API_HOST}/docs`);
+      const response = await fetch("/api/proxy/metadata");
       if (response.status === 200) {
         set({ apiStatus: "OK" });
       } else {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { jwtDecode } from "jwt-decode";
 import { COOKIE_NAME, getAuthTokenFromRequest } from "./app/api/shared/utils";
 
 // Set a session token if not set.
@@ -10,6 +11,8 @@ const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
+  // Internal fetches must use localhost to avoid loopback through external tunnel
+  const internalOrigin = process.env.INTERNAL_APP_URL || "http://localhost:3000";
 
   // Ensure session cookie exists for anonymous sessions
   const sessionCookie = request.cookies.get(COOKIE_NAME);
@@ -58,35 +61,34 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Fetch profile once and route accordingly
+    // Local JWT check — no upstream network call, saves 12-15s per navigation.
+    // The client-side AuthBootstrapper handles full profile/quota validation.
+    const t0 = Date.now();
     try {
-      const meUrl = new URL("/api/auth/me", origin);
-      const res = await fetch(meUrl, {
-        headers: {
-          cookie: request.headers.get("cookie") || "",
-          "cache-control": "no-store",
-        },
-      });
-      if (!res.ok) {
-        const unauthorizedUrl = new URL("/unauthorized", origin);
-        return NextResponse.redirect(unauthorizedUrl);
+      const decoded = jwtDecode(authCookie) as Record<string, unknown>;
+      const exp = typeof decoded.exp === "number" ? decoded.exp : null;
+      if (exp && exp * 1000 < Date.now()) {
+        // Token expired — send to login
+        console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms expired`);
+        const redirectUrl = `${origin}${pathname}${request.nextUrl.search}`;
+        const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(redirectUrl)}`;
+        const loginUrl = new URL("https://api.resourcewatch.org/auth/login");
+        loginUrl.searchParams.set("origin", "gnw");
+        loginUrl.searchParams.set("callbackUrl", callbackUrl);
+        loginUrl.searchParams.set("token", "true");
+        return NextResponse.redirect(loginUrl);
       }
-      const data = await res.json();
-      const hasProfile = Boolean(data?.hasProfile);
-
-      if (isApp && !hasProfile) {
-        const onboardingUrl = new URL("/onboarding", origin);
-        onboardingUrl.search = request.nextUrl.search;
-    
-        return NextResponse.redirect(onboardingUrl);
-      }
-      if (isOnboarding && hasProfile) {
-        const appUrl = new URL("/app", origin);
-        return NextResponse.redirect(appUrl);
-      }
+      console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms ok`);
     } catch {
-      const unauthorizedUrl = new URL("/unauthorized", origin);
-      return NextResponse.redirect(unauthorizedUrl);
+      // Malformed token — send to login
+      console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms malformed`);
+      const redirectUrl = `${origin}${pathname}${request.nextUrl.search}`;
+      const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(redirectUrl)}`;
+      const loginUrl = new URL("https://api.resourcewatch.org/auth/login");
+      loginUrl.searchParams.set("origin", "gnw");
+      loginUrl.searchParams.set("callbackUrl", callbackUrl);
+      loginUrl.searchParams.set("token", "true");
+      return NextResponse.redirect(loginUrl);
     }
   }
 

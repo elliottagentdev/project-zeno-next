@@ -37,6 +37,7 @@ async function proxyRequest(
     ? await request.text()
     : undefined;
 
+  const t0 = Date.now();
   const response = await fetch(url, {
     method,
     headers: {
@@ -46,6 +47,8 @@ async function proxyRequest(
     },
     body,
   });
+  const fetchMs = Date.now() - t0;
+  console.log(`[TIMING] proxy | ${method} ${url} | fetch: ${fetchMs}ms status=${response.status}`);
 
   const responseText = await response.text();
 

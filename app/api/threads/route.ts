@@ -14,6 +14,7 @@ interface Thread {
 }
 
 export async function GET() {
+  const t0 = Date.now();
   try {
     let token = await getAuthToken();
 
@@ -23,15 +24,26 @@ export async function GET() {
       // return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const response = await fetch(API_CONFIG.ENDPOINTS.THREADS, {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(await getAPIRequestHeaders()),
-      },
-    });
+    const tFetch = Date.now();
+    const threadsController = new AbortController();
+    const threadsTimeout = setTimeout(() => threadsController.abort(), 20000);
+    let response: Response;
+    try {
+      response = await fetch(API_CONFIG.ENDPOINTS.THREADS, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          ...(await getAPIRequestHeaders()),
+        },
+        signal: threadsController.signal,
+      });
+    } finally {
+      clearTimeout(threadsTimeout);
+    }
+    const fetchMs = Date.now() - tFetch;
 
     if (!response.ok) {
+      console.log(`[TIMING] threads | target=${API_CONFIG.ENDPOINTS.THREADS} | fetch: ${fetchMs}ms status=${response.status} (error) | total: ${Date.now() - t0}ms`);
       console.error(response);
       const upstreamStatus = response.status;
       const mappedStatus = upstreamStatus >= 500 ? 500 : 400;
@@ -42,13 +54,14 @@ export async function GET() {
     }
 
     const json = (await response.json()) as Thread[];
+    console.log(`[TIMING] threads | target=${API_CONFIG.ENDPOINTS.THREADS} | fetch: ${fetchMs}ms status=200 count=${json.length} | total: ${Date.now() - t0}ms`);
     const threadsWithPublicFlag = json.map((thread) => ({
       ...thread,
       is_public: thread.is_public ?? false,
     }));
     return NextResponse.json(threadsWithPublicFlag, { status: 200 });
   } catch (error) {
-    console.log("error", error);
+    console.log(`[TIMING] threads | EXCEPTION | total: ${Date.now() - t0}ms`, error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { sendGAEvent } from "@next/third-parties/google";
-import { API_CONFIG } from "@/app/config/api";
 
 interface AuthState {
   userId: string | null;
@@ -102,10 +101,7 @@ const useAuthStore = create<AuthState>()((set) => ({
   fetchMetadata: async () => {
     set({ isLoadingMetadata: true });
     try {
-      if (!API_CONFIG.ENDPOINTS.METADATA) {
-        throw new Error("API_METADATA_URL is not configured");
-      }
-      const response = await fetch(API_CONFIG.ENDPOINTS.METADATA);
+      const response = await fetch("/api/proxy/metadata");
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

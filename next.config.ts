@@ -1,17 +1,24 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["devnuts-app3000.powerrhei.com"],
+
+  // Force INTERNAL_API_URL at build time so all server-side route handlers
+  // always resolve to localhost rather than falling back to the staging URL.
+  env: {
+    INTERNAL_API_URL: process.env.INTERNAL_API_URL ?? "http://localhost:8000",
+  },
+
   // Turbopack configuration (stable in Next.js 15)
   turbopack: {
     rules: {
-      // Additional optimizations for SVG handling
-      '*.svg': {
-        loaders: ['@svgr/webpack'],
-        as: '*.js',
+      "*.svg": {
+        loaders: ["@svgr/webpack"],
+        as: "*.js",
       },
     },
   },
-  
+
   images: {
     remotePatterns: [
       {
@@ -25,7 +32,7 @@ const nextConfig: NextConfig = {
 
   // Experimental features - @phosphor-icons/react is optimized by default
   experimental: {
-    optimizePackageImports: ['@chakra-ui/react'],
+    optimizePackageImports: ["@chakra-ui/react"],
   },
 };
 
