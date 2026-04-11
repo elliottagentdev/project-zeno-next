@@ -23,13 +23,21 @@ export async function GET() {
       // return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const response = await fetch(API_CONFIG.ENDPOINTS.THREADS, {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(await getAPIRequestHeaders()),
-      },
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    let response: Response;
+    try {
+      response = await fetch(API_CONFIG.ENDPOINTS.THREADS, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          ...(await getAPIRequestHeaders()),
+        },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!response.ok) {
       console.error(response);
@@ -48,7 +56,7 @@ export async function GET() {
     }));
     return NextResponse.json(threadsWithPublicFlag, { status: 200 });
   } catch (error) {
-    console.log("error", error);
+    console.error("threads fetch error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
