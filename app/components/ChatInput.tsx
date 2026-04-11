@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Button,
   Flex,
@@ -42,6 +42,36 @@ export default function ChatInput({
 
   const { sendMessage, isLoading } = useChatStore();
   const { context, removeContext } = useContextStore();
+
+  // ── Prompt-ready timing ────────────────────────────────────────────────────
+  // Records the moment the prompt input first mounts and becomes interactive.
+  // Two metrics are emitted to the browser console:
+  //   [TIMING] prompt-ready | page-load-to-ready   — ms since this page's
+  //     navigation started (reliable for hard-refresh and initial page loads).
+  //   [TIMING] prompt-ready | auth-callback-to-ready — ms since the auth
+  //     callback page redirected here (set by auth/callback/page.tsx);
+  //     represents the full user-perceived wait after login.
+  const _promptReadyFired = useRef(false);
+  useEffect(() => {
+    if (_promptReadyFired.current) return;
+    _promptReadyFired.current = true;
+
+    const pageLoadMs = Math.round(performance.now());
+
+    const navStartStr = sessionStorage.getItem("promptNavStart");
+    if (navStartStr) {
+      const callbackToReadyMs = Date.now() - Number(navStartStr);
+      sessionStorage.removeItem("promptNavStart");
+      console.log(
+        `[TIMING] prompt-ready | auth-callback-to-ready: ${callbackToReadyMs}ms | page-load-to-ready: ${pageLoadMs}ms`
+      );
+    } else {
+      console.log(
+        `[TIMING] prompt-ready | page-load-to-ready: ${pageLoadMs}ms`
+      );
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openContextMenu = (type: ChatContextType) => {
     setSelectedContextType(type);

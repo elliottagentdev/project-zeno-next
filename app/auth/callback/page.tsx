@@ -27,7 +27,13 @@ export default function AuthCallbackPage() {
           const redirectQuery = params.get("redirect");
           const redirectUrl =
             redirectQuery || localStorage.getItem(REDIRECT_URL_KEY) || "/";
+
+          // Stamp the moment we redirect to the app so ChatInput can measure
+          // the full auth-callback-to-prompt-ready wall-clock time.
+          sessionStorage.setItem("promptNavStart", Date.now().toString());
+
           if (window.opener) {
+            window.opener.sessionStorage.setItem("promptNavStart", Date.now().toString());
             window.opener.location.href = redirectUrl;
             localStorage.removeItem(REDIRECT_URL_KEY);
           } else {
@@ -53,7 +59,9 @@ export default function AuthCallbackPage() {
             String(redirects + 1)
           );
           const fallbackUrl = "/app";
+          sessionStorage.setItem("promptNavStart", Date.now().toString());
           if (window.opener) {
+            window.opener.sessionStorage.setItem("promptNavStart", Date.now().toString());
             window.opener.location.href = fallbackUrl;
             setTimeout(() => window.close(), 500);
           } else {
