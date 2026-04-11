@@ -60,7 +60,6 @@ export default function UnauthorizedPage() {
           muted
           playsInline
           preload="auto"
-          poster="/landing-hero-poster.jpg"
           style={{
             height: "100%",
             width: "100%",
