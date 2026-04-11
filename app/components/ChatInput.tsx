@@ -62,11 +62,11 @@ export default function ChatInput({
     if (navStartStr) {
       const callbackToReadyMs = Date.now() - Number(navStartStr);
       sessionStorage.removeItem("promptNavStart");
-      console.log(
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(
         `[TIMING] prompt-ready | auth-callback-to-ready: ${callbackToReadyMs}ms | page-load-to-ready: ${pageLoadMs}ms`
       );
     } else {
-      console.log(
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(
         `[TIMING] prompt-ready | page-load-to-ready: ${pageLoadMs}ms`
       );
     }

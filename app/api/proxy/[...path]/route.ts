@@ -48,7 +48,7 @@ async function proxyRequest(
     body,
   });
   const fetchMs = Date.now() - t0;
-  console.log(`[TIMING] proxy | ${method} ${url} | fetch: ${fetchMs}ms status=${response.status}`);
+  if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] proxy | ${method} ${url} | fetch: ${fetchMs}ms status=${response.status}`);
 
   const responseText = await response.text();
 

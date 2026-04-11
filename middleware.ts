@@ -69,7 +69,7 @@ export async function middleware(request: NextRequest) {
       const exp = typeof decoded.exp === "number" ? decoded.exp : null;
       if (exp && exp * 1000 < Date.now()) {
         // Token expired — send to login
-        console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms expired`);
+        if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms expired`);
         const redirectUrl = `${origin}${pathname}${request.nextUrl.search}`;
         const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(redirectUrl)}`;
         const loginUrl = new URL("https://api.resourcewatch.org/auth/login");
@@ -78,10 +78,10 @@ export async function middleware(request: NextRequest) {
         loginUrl.searchParams.set("token", "true");
         return NextResponse.redirect(loginUrl);
       }
-      console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms ok`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms ok`);
     } catch {
       // Malformed token — send to login
-      console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms malformed`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] middleware | path=${pathname} | jwt-check: ${Date.now() - t0}ms malformed`);
       const redirectUrl = `${origin}${pathname}${request.nextUrl.search}`;
       const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(redirectUrl)}`;
       const loginUrl = new URL("https://api.resourcewatch.org/auth/login");

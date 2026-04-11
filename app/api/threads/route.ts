@@ -43,7 +43,7 @@ export async function GET() {
     const fetchMs = Date.now() - tFetch;
 
     if (!response.ok) {
-      console.log(`[TIMING] threads | target=${API_CONFIG.ENDPOINTS.THREADS} | fetch: ${fetchMs}ms status=${response.status} (error) | total: ${Date.now() - t0}ms`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] threads | target=${API_CONFIG.ENDPOINTS.THREADS} | fetch: ${fetchMs}ms status=${response.status} (error) | total: ${Date.now() - t0}ms`);
       console.error(response);
       const upstreamStatus = response.status;
       const mappedStatus = upstreamStatus >= 500 ? 500 : 400;
@@ -54,14 +54,14 @@ export async function GET() {
     }
 
     const json = (await response.json()) as Thread[];
-    console.log(`[TIMING] threads | target=${API_CONFIG.ENDPOINTS.THREADS} | fetch: ${fetchMs}ms status=200 count=${json.length} | total: ${Date.now() - t0}ms`);
+    if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] threads | target=${API_CONFIG.ENDPOINTS.THREADS} | fetch: ${fetchMs}ms status=200 count=${json.length} | total: ${Date.now() - t0}ms`);
     const threadsWithPublicFlag = json.map((thread) => ({
       ...thread,
       is_public: thread.is_public ?? false,
     }));
     return NextResponse.json(threadsWithPublicFlag, { status: 200 });
   } catch (error) {
-    console.log(`[TIMING] threads | EXCEPTION | total: ${Date.now() - t0}ms`, error);
+    if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] threads | EXCEPTION | total: ${Date.now() - t0}ms`, error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

@@ -5,8 +5,8 @@ const API_HOST =
   process.env.NEXT_PUBLIC_API_HOST ||
   "https://api.staging.globalnaturewatch.org";
 
-// Diagnostic: log which backend all routes will target
-if (typeof window === "undefined") {
+// Diagnostic: log which backend all routes will target (enable with NEXT_PUBLIC_DEBUG_TIMING=true)
+if (typeof window === "undefined" && process.env.NEXT_PUBLIC_DEBUG_TIMING) {
   console.log(`[CONFIG] API_HOST resolved to: ${API_HOST} (INTERNAL_API_URL=${process.env.INTERNAL_API_URL ?? "unset"}, NEXT_PUBLIC_API_HOST=${process.env.NEXT_PUBLIC_API_HOST ?? "unset"})`);
 }
 

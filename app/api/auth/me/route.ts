@@ -22,7 +22,7 @@ export async function GET() {
   let hasProfile = false;
 
   if (!token) {
-    console.log(`[TIMING] auth/me | no-token | total: ${Date.now() - t0}ms`);
+    if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | no-token | total: ${Date.now() - t0}ms`);
     return NextResponse.json({ isAuthenticated: false }, { status: 401 });
   }
 
@@ -35,14 +35,14 @@ export async function GET() {
     const exp = typeof decoded.exp === "number" ? decoded.exp : null;
     if (exp && exp * 1000 < Date.now()) {
       _authCache.delete(token);
-      console.log(`[TIMING] auth/me | expired-token | total: ${Date.now() - t0}ms`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | expired-token | total: ${Date.now() - t0}ms`);
       return NextResponse.json({ isAuthenticated: false }, { status: 401 });
     }
 
     // Server-side cache hit — skip the Python round-trip entirely
     const cached = _authCache.get(token);
     if (cached && cached.expiresAt > Date.now()) {
-      console.log(`[TIMING] auth/me | cache-hit | total: ${Date.now() - t0}ms`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | cache-hit | total: ${Date.now() - t0}ms`);
       return NextResponse.json(cached.data, {
         headers: { "Cache-Control": "no-store, no-cache, must-revalidate", Pragma: "no-cache", Expires: "0" },
       });
@@ -73,7 +73,7 @@ export async function GET() {
 
       // Propagate unauthorized (for guards/clients to react)
       if (upstream.status === 401 || upstream.status === 403) {
-        console.log(`[TIMING] auth/me | upstream: ${upstreamMs}ms status=${upstream.status} | total: ${Date.now() - t0}ms`);
+        if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | upstream: ${upstreamMs}ms status=${upstream.status} | total: ${Date.now() - t0}ms`);
         return NextResponse.json(
           { isAuthenticated: false, error: "Unauthorized" },
           { status: 401 }
@@ -82,7 +82,7 @@ export async function GET() {
 
       // For other upstream errors, surface an error payload for toasts
       if (!upstream.ok) {
-        console.log(`[TIMING] auth/me | upstream: ${upstreamMs}ms status=${upstream.status} (error) | total: ${Date.now() - t0}ms`);
+        if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | upstream: ${upstreamMs}ms status=${upstream.status} (error) | total: ${Date.now() - t0}ms`);
         let text = "Upstream error";
         try {
           const bodyText = await upstream.text();
@@ -100,12 +100,12 @@ export async function GET() {
       promptsUsed = typeof used === "number" ? used : null;
       promptQuota = typeof quota === "number" ? quota : null;
       hasProfile = Boolean(data?.hasProfile ?? data?.user?.hasProfile);
-      console.log(`[TIMING] auth/me | upstream: ${upstreamMs}ms status=200 hasProfile=${hasProfile} | total: ${Date.now() - t0}ms`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | upstream: ${upstreamMs}ms status=200 hasProfile=${hasProfile} | total: ${Date.now() - t0}ms`);
     } catch {
       // Upstream unavailable (timeout or network error). JWT is already validated
       // above. Fall back to JWT-decoded identity so the middleware auth check
       // doesn't block the page load in degraded-upstream conditions.
-      console.log(`[TIMING] auth/me | upstream: TIMEOUT/ERROR (fallback) | total: ${Date.now() - t0}ms`);
+      if (process.env.NEXT_PUBLIC_DEBUG_TIMING) console.log(`[TIMING] auth/me | upstream: TIMEOUT/ERROR (fallback) | total: ${Date.now() - t0}ms`);
       const root = decoded as Record<string, unknown>;
       const userObj =
         typeof root.user === "object" && root.user !== null
