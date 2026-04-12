@@ -37,7 +37,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
   const [showLegend, setShowLegend] = useState(false);
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [basemapTiles, setBasemapTiles] = useState(
-    "devseed/cmazl5ws500bz01scaa27dqi4"
+    "mapbox/light-v11"
   );
   const { setMapRef, initializeTerraDraw } = useMapStore();
   const { layers, handleLayerAction } = useLegendHook();
@@ -123,6 +123,7 @@ function Map({ disableMapAreaControls }: { disableMapAreaControls?: boolean }) {
         attributionControl={false}
       >
         <Source
+          key={basemapTiles}
           id="background"
           type="raster"
           tiles={[
