@@ -174,6 +174,7 @@ export interface LangChainUpdate {
   // Optional provenance fields emitted by tools
   codeact_parts?: CodeActPart[];
   source_urls?: string[];
+  gfw_pro_csv?: string;
   insight_count: number;
   messages: [
     {
