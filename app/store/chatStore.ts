@@ -14,6 +14,7 @@ import useContextStore from "./contextStore";
 import { readDataStream } from "../api/shared/read-data-stream";
 import { DATASET_BY_ID } from "../constants/datasets";
 import { generateInsightsTool } from "./chat-tools/generateInsights";
+import { gfwProAnalysisTool } from "./chat-tools/gfwProAnalysis";
 import { pickAoiTool } from "./chat-tools/pickAoi";
 import { pickDatasetTool } from "./chat-tools/pickDataset";
 import { pullDataTool } from "./chat-tools/pullData";
@@ -172,6 +173,16 @@ async function processStreamMessage(
     else if (streamMessage.name === "pull_data") {
       void Promise.resolve().then(() =>
         pullDataTool(streamMessage, addMessage)
+      );
+      return;
+    }
+    // Handling for gfw_pro_analysis tool
+    else if (
+      streamMessage.name === "gfw_pro_analysis" &&
+      streamMessage.gfw_pro_csv
+    ) {
+      void Promise.resolve().then(() =>
+        gfwProAnalysisTool(streamMessage, addMessage)
       );
       return;
     }

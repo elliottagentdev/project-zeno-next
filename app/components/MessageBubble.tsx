@@ -19,6 +19,7 @@ import {
   ArrowBendDownRightIcon,
   CheckIcon,
   CopyIcon,
+  DownloadSimpleIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@phosphor-icons/react";
@@ -49,7 +50,7 @@ function MessageBubble({
   const [isRating, setIsRating] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
-  const { currentThreadId } = useChatStore();
+  const { currentThreadId, isLoading } = useChatStore();
 
   useEffect(() => {
     // This has to be done by a useEffect, otherwise there will be a hydration
@@ -142,6 +143,16 @@ function MessageBubble({
   const isWidget = message.type === "widget";
   const isError = message.type === "error";
   const hasContext = isUser && message.context && message.context.length > 0;
+  const msgText = message.message || "";
+  const hasGfwProCsv =
+    !isUser &&
+    !isLoading &&
+    !!currentThreadId &&
+    /sbtn|SBTN/i.test(msgText) &&
+    /hectares/i.test(msgText) &&
+    /forest/i.test(msgText);
+  const displayMessage = msgText
+    .replace(/\{\{GFW_PRO_CSV_DOWNLOAD\}\}/g, "");
   // For widget messages, render them in a full-width container
   if (isWidget && message.widgets) {
     return message.widgets.map((widget, idx) => (
@@ -236,9 +247,45 @@ function MessageBubble({
           >
             <CopySelectionTooltip enabled={!isUser}>
               <Markdown remarkPlugins={[remarkBreaks]}>
-                {message.message}
+                {displayMessage}
               </Markdown>
             </CopySelectionTooltip>
+            {hasGfwProCsv && (
+              <Button
+                size="sm"
+                variant="outline"
+                mt={3}
+                colorPalette="primary"
+                onClick={async () => {
+                  try {
+                    const res = await fetch(
+                      `/api/threads/${currentThreadId}/gfw-pro-csv`
+                    );
+                    if (!res.ok) throw new Error("CSV not available");
+                    const csv = await res.text();
+                    const blob = new Blob([csv], {
+                      type: "text/csv;charset=utf-8;",
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `gfw_pro_analysis_${currentThreadId}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  } catch (err) {
+                    console.error("CSV download failed:", err);
+                    toaster.create({
+                      title: "Download failed",
+                      description: "Could not download the CSV file.",
+                      type: "error",
+                    });
+                  }
+                }}
+              >
+                <DownloadSimpleIcon weight="bold" />
+                Download GFW Pro Analysis CSV
+              </Button>
+            )}
           </Box>
         )}
         {!isUser && !isConsecutive && !isError && !isFirst && (
