@@ -50,7 +50,7 @@ function MessageBubble({
   const [isRating, setIsRating] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
-  const { currentThreadId } = useChatStore();
+  const { currentThreadId, isLoading } = useChatStore();
 
   useEffect(() => {
     // This has to be done by a useEffect, otherwise there will be a hydration
@@ -146,6 +146,7 @@ function MessageBubble({
   const msgText = message.message || "";
   const hasGfwProCsv =
     !isUser &&
+    !isLoading &&
     !!currentThreadId &&
     /sbtn|SBTN/i.test(msgText) &&
     /hectares/i.test(msgText) &&
