@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { sendGAEvent } from "@next/third-parties/google";
-import { API_CONFIG } from "@/app/config/api";
 
 interface AuthState {
   userId: string | null;
@@ -9,14 +8,11 @@ interface AuthState {
   isAnonymous: boolean;
   usedPrompts: number;
   totalPrompts: number;
-  isSignupOpen: boolean;
-  isLoadingMetadata: boolean;
   setPromptUsage: (used: number, total: number) => void;
   setUsageFromHeaders: (headers: Headers | Record<string, string>) => void;
   setAuthStatus: (email: string, id: string) => void;
   setAnonymous: () => void;
   clearAuth: () => void;
-  fetchMetadata: () => Promise<void>;
 }
 
 const useAuthStore = create<AuthState>()((set) => ({
@@ -26,8 +22,6 @@ const useAuthStore = create<AuthState>()((set) => ({
   isAnonymous: false,
   usedPrompts: 0,
   totalPrompts: 10,
-  isSignupOpen: false,
-  isLoadingMetadata: false,
   setPromptUsage: (used: number, total: number) => {
     set({ usedPrompts: used, totalPrompts: total });
   },
@@ -98,29 +92,6 @@ const useAuthStore = create<AuthState>()((set) => ({
       isAuthenticated: false,
       isAnonymous: false,
     });
-  },
-  fetchMetadata: async () => {
-    set({ isLoadingMetadata: true });
-    try {
-      if (!API_CONFIG.ENDPOINTS.METADATA) {
-        throw new Error("API_METADATA_URL is not configured");
-      }
-      const response = await fetch(API_CONFIG.ENDPOINTS.METADATA);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const data = await response.json();
-      set({
-        isSignupOpen: data.is_signup_open,
-        isLoadingMetadata: false,
-      });
-    } catch (error) {
-      console.error("Failed to fetch metadata:", error);
-      set({
-        isLoadingMetadata: false,
-        isSignupOpen: false, // Keep default false on error
-      });
-    }
   },
 }));
 

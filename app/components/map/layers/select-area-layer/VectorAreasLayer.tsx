@@ -6,7 +6,6 @@ import "../../../../theme/popup.css";
 import { LayerId, selectLayerOptions } from "../../../../types/map";
 import useContextStore from "../../../../store/contextStore";
 import useMapStore from "../../../../store/mapStore";
-import { API_CONFIG } from "../../../../config/api";
 import {
   getAoiName,
   getSrcId,
@@ -23,15 +22,10 @@ import {
 import AreaTooltip, { HoverInfo } from "../../../ui/AreaTooltip";
 import { sendGAEvent } from "@next/third-parties/google";
 import { selectAreaFillPaint, selectAreaLinePaint } from "./mapStyles";
+import { useMetadata } from "../../../../hooks/useMetadata";
 
 interface SourceLayerProps {
   layerId: LayerId;
-}
-
-interface Metadata {
-  layer_id_mapping: Record<string, string>;
-  gadm_subtype_mapping?: Record<string, string>;
-  subregion_to_subtype_mapping?: Record<string, string>;
 }
 
 function VectorAreasLayer({ layerId }: SourceLayerProps) {
@@ -39,7 +33,7 @@ function VectorAreasLayer({ layerId }: SourceLayerProps) {
   const { addToRegistry, addLayer, setSelectAreaLayer } = useMapStore();
   const { current: map } = useMap();
   const [hoverInfo, setHoverInfo] = useState<HoverInfo>();
-  const [metadata, setMetadata] = useState<Metadata | null>(null);
+  const { data: metadata } = useMetadata();
 
   const selectAreaLayerConfig = selectLayerOptions.find(
     ({ id }) => id === layerId
@@ -54,22 +48,6 @@ function VectorAreasLayer({ layerId }: SourceLayerProps) {
 
   const sourceId = `select-layer-source-${id}`;
   const fillLayerName = `select-layer-fill-${id}`;
-
-  // Fetch metadata on component mount
-  useEffect(() => {
-    const fetchMetadata = async () => {
-      try {
-        const response = await fetch(API_CONFIG.ENDPOINTS.METADATA);
-        const data = await response.json();
-        setMetadata(data);
-        console.log("Fetched metadata:", data);
-      } catch (error) {
-        console.error("Failed to fetch metadata:", error);
-      }
-    };
-
-    fetchMetadata();
-  }, []);
 
   useEffect(() => {
     let hoverId: string | number | undefined;

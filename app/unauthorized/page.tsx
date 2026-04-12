@@ -9,10 +9,8 @@ import {
   Text,
   Link as ChakraLink,
 } from "@chakra-ui/react";
-import { useEffect } from "react";
 import LclLogo from "../components/LclLogo";
-import useAuthStore from "../store/authStore";
-import { useErrorHandler } from "../hooks/useErrorHandler";
+import { useMetadata } from "../hooks/useMetadata";
 
 const LANDING_PAGE_VERSION = process.env.NEXT_PUBLIC_LANDING_PAGE_VERSION;
 
@@ -22,18 +20,8 @@ const commonStyles = {
 };
 
 export default function UnauthorizedPage() {
-  const { isSignupOpen, fetchMetadata } = useAuthStore();
-  const { showApiError } = useErrorHandler();
-
-  useEffect(() => {
-    fetchMetadata().catch((error) => {
-      showApiError(error, {
-        title: "Failed to load signup status",
-        description:
-          "Unable to check if signup is currently open. Please try again later.",
-      });
-    });
-  }, [fetchMetadata, showApiError]);
+  const { data } = useMetadata();
+  const isSignupOpen = data?.is_signup_open ?? false;
 
   return (
     <Box
