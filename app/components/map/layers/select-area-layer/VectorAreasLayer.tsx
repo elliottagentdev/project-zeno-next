@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMetadata } from "../../../../hooks/useMetadata";
 import { Layer, MapMouseEvent, Source, useMap } from "react-map-gl/maplibre";
 import { union } from "@turf/union";
 import "../../../../theme/popup.css";
@@ -27,18 +28,12 @@ interface SourceLayerProps {
   layerId: LayerId;
 }
 
-interface Metadata {
-  layer_id_mapping: Record<string, string>;
-  gadm_subtype_mapping?: Record<string, string>;
-  subregion_to_subtype_mapping?: Record<string, string>;
-}
-
 function VectorAreasLayer({ layerId }: SourceLayerProps) {
   const { upsertContextByType } = useContextStore();
   const { addToRegistry, addLayer, setSelectAreaLayer } = useMapStore();
   const { current: map } = useMap();
   const [hoverInfo, setHoverInfo] = useState<HoverInfo>();
-  const [metadata, setMetadata] = useState<Metadata | null>(null);
+  const { data: metadata } = useMetadata();
 
   const selectAreaLayerConfig = selectLayerOptions.find(
     ({ id }) => id === layerId
@@ -53,22 +48,6 @@ function VectorAreasLayer({ layerId }: SourceLayerProps) {
 
   const sourceId = `select-layer-source-${id}`;
   const fillLayerName = `select-layer-fill-${id}`;
-
-  // Fetch metadata on component mount
-  useEffect(() => {
-    const fetchMetadata = async () => {
-      try {
-        const response = await fetch("/api/proxy/metadata");
-        const data = await response.json();
-        setMetadata(data);
-        console.log("Fetched metadata:", data);
-      } catch (error) {
-        console.error("Failed to fetch metadata:", error);
-      }
-    };
-
-    fetchMetadata();
-  }, []);
 
   useEffect(() => {
     let hoverId: string | number | undefined;

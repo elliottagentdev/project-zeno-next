@@ -26,6 +26,7 @@ import {
   UserIcon,
 } from "@phosphor-icons/react";
 import useSidebarStore from "./store/sidebarStore";
+import { useMetadata } from "./hooks/useMetadata";
 import useAuthStore from "./store/authStore";
 import useChatStore from "./store/chatStore";
 import { toaster } from "@/app/components/ui/toaster";
@@ -150,16 +151,15 @@ export function Sidebar() {
     toggleSidebar,
     threadGroups,
     fetchThreads,
-    apiStatus,
-    fetchApiStatus,
   } = useSidebarStore();
   const { currentThreadId } = useChatStore();
   const { userEmail, usedPrompts, totalPrompts } = useAuthStore();
+  const { data: metadataData, isError: metadataError } = useMetadata();
+  const apiStatus = metadataError ? "Error" : metadataData ? "OK" : "Idle";
 
   useEffect(() => {
     fetchThreads();
-    fetchApiStatus();
-  }, [fetchThreads, fetchApiStatus]);
+  }, [fetchThreads]);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const handleLogout = () => {

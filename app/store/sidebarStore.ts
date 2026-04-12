@@ -30,8 +30,6 @@ interface SidebarState {
   ) => ThreadEntry | undefined;
   // Function to toggle the sidebar visibility
   toggleSidebar: () => void;
-  fetchApiStatus: () => Promise<void>;
-  apiStatus: "Idle" | "OK" | "Error";
 }
 
 const computeThreadGroups = (data: ThreadEntry[]): ThreadGroups => {
@@ -65,7 +63,6 @@ const useSidebarStore = create<SidebarState>((set, get) => ({
     previousWeek: [],
     older: [],
   },
-  apiStatus: "Idle",
   toggleSidebar: () =>
     set((state) => ({ sideBarVisible: !state.sideBarVisible })),
 
@@ -160,18 +157,6 @@ const useSidebarStore = create<SidebarState>((set, get) => ({
     }
   },
 
-  fetchApiStatus: async () => {
-    try {
-      const response = await fetch("/api/proxy/metadata");
-      if (response.status === 200) {
-        set({ apiStatus: "OK" });
-      } else {
-        set({ apiStatus: "Error" });
-      }
-    } catch {
-      set({ apiStatus: "Error" });
-    }
-  },
 }));
 
 export default useSidebarStore;
