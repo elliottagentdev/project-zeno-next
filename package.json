@@ -6,6 +6,7 @@
     "dev": "next dev -H 0.0.0.0",
     "build": "next build --turbopack",
     "start": "next start",
+    "start:local": "next build --turbopack && next start -H 0.0.0.0",
     "lint": "next lint",
     "analyze": "ANALYZE=true next build --turbopack"
   },
